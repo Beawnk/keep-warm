@@ -1,0 +1,12 @@
+{
+  "name": "mods-da-bea",
+  "description": "Mods do Claude Code da Bea.",
+  "owner": { "name": "Bea" },
+  "plugins": [
+    {
+      "name": "keep-warm",
+      "source": "./plugins/keep-warm",
+      "description": "Mantém quente o cache de conversas grandes paradas no Claude Code."
+    }
+  ]
+}

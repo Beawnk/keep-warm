@@ -1,0 +1,5 @@
+{
+  "name": "keep-warm",
+  "version": "0.3.0",
+  "description": "Mantém quente o cache de uma conversa grande do Claude Code enquanto você não responde (até 3 horas sozinho, até 10 com /sleep)."
+}
