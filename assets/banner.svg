@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" role="img" aria-labelledby="t d" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title id="t">keep-warm</title>
+  <desc id="d">Linha do tempo de uma pausa: com o keep-warm, três pings mantêm o cache aquecido por até 3h45; sem ele, o cache esfria depois de 1 hora.</desc>
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1b1a"/><stop offset="1" stop-color="#16131c"/></linearGradient>
+    <linearGradient id="calor" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9a4d"/><stop offset="1" stop-color="#ffc46b"/></linearGradient>
+    <linearGradient id="esfria" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9a4d"/><stop offset="1" stop-color="#7a8fb3"/></linearGradient>
+  </defs>
+  <rect width="1200" height="400" rx="20" fill="url(#fundo)"/>
+  <g fill="none" stroke="#ffb35c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" transform="translate(64 52)">
+    <path d="M4 34h52v22a22 22 0 0 1-22 22h-8a22 22 0 0 1-22-22z"/>
+    <path d="M56 40h8a11 11 0 0 1 0 24h-9"/>
+    <path d="M18 22c-5-7 5-11 0-18M32 22c-5-7 5-11 0-18M46 22c-5-7 5-11 0-18"/>
+  </g>
+  <text x="164" y="104" font-size="60" font-weight="700" fill="#fff4e6">keep-warm</text>
+  <text x="166" y="142" font-size="22" fill="#d9c7b8">Sua conversa do Claude Code não esfria enquanto você toma um café.</text>
+
+  <text x="64" y="222" font-size="19" font-weight="600" fill="#ffc46b">com keep-warm</text>
+  <rect x="234" y="202" width="902" height="28" rx="14" fill="url(#calor)"/>
+  <g fill="#2a1b1a" stroke="#fff4e6" stroke-width="4">
+    <circle cx="455" cy="216" r="11"/><circle cx="675" cy="216" r="11"/><circle cx="896" cy="216" r="11"/>
+  </g>
+  <g font-size="16" fill="#d9c7b8" text-anchor="middle">
+    <text x="455" y="258">ping · 55 min</text><text x="675" y="258">ping · 1h50</text><text x="896" y="258">ping · 2h45</text>
+  </g>
+
+  <text x="64" y="312" font-size="19" font-weight="600" fill="#a9b8d3">sem keep-warm</text>
+  <rect x="234" y="292" width="902" height="28" rx="14" fill="#262434" stroke="#4a4860" stroke-width="1.5"/>
+  <path d="M248 292h226v28H248a14 14 0 0 1 0-28z" fill="url(#esfria)"/>
+  <text x="494" y="312" font-size="16" fill="#a9b8d3">frio: a próxima mensagem regrava a conversa inteira</text>
+
+  <g font-size="15" fill="#9a92a6" text-anchor="middle">
+    <text x="240" y="362">0</text><text x="475" y="362">1h</text><text x="715" y="362">2h</text><text x="956" y="362">3h</text><text x="1122" y="362">3h45</text>
+  </g>
+</svg>
