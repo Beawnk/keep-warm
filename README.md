@@ -61,6 +61,7 @@ flowchart LR
 
 - **Automático:** em conversa a partir de 100 mil tokens, por até 3 horas (3 pings, que seguram o cache por umas 3h45).
 - **Discreto:** o ping não entra na conversa e não mexe em arquivos. Só aparece um aviso curto na tela.
+- **Sobrevive à recarga do mod:** continua de onde estava, com o pedido do `/sleep`.
 - **Para sozinho** no limite de tempo, se um ping voltar frio, se dois seguidos falharem ou se passar da hora (PC dormindo, app travado).
 
 ## 💬 Comandos
@@ -109,10 +110,11 @@ A mesma conversa de 255 mil tokens:
 
 ## 🧊 Limites
 
-- O app e o PC precisam ficar ligados. Reaberto o app, o relógio recomeça na próxima resposta.
+- O app e o PC precisam ficar ligados. Reaberto o app, ele só volta a pingar depois da próxima resposta; até lá, o `/sleep` diz até que horas o cache fica quente.
 - Não funciona em sessão WSL do app nem, instalado na máquina local, em sessão por SSH. Na nuvem, não conte com ele.
 - A 1 hora conta do início do pedido, e o mod conta do fim da resposta. Se a última chamada passar de 5 minutos, o ping pode chegar frio. É raro.
-- O que o `/sleep` responde entra na conversa (umas centenas de tokens por uso).
+- O que o `/sleep` responde só aparece na tela; entra na conversa só o nome do comando (Claude Code antigo pode mandar o texto).
+- Ele guarda a conta de cada conversa no armazenamento de plugins do Claude Code, nunca no seu projeto, e apaga a de conversa parada há mais de um dia.
 
 ## 🔍 O código
 

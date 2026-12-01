@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
-import { aoComecar, aoEscrever, aoPingar, aoTerminar, aplicar, decidir, hora, lerPedido, novo, situacao } from '../hooks/regras'
-import type { Estado, Resultado } from '../hooks/regras'
+import { aoComecar, aoEscrever, aoPingar, aoTerminar, aplicar, decidir, hora, lerPedido, novo, retomar, situacao, velho } from '../hooks/regras'
+import type { Estado, Guardado, Resultado } from '../hooks/regras'
 
 const MIN = 60_000
 const H = 60 * MIN
@@ -118,4 +118,86 @@ test('o comando responde no mod, sem passar pelo modelo', async ($, on) => {
   on('clock.now', () => ({ value: T0 }))
   const r: any = await $.command.run({ command: 'sleep', args: 'amanhã' } as never)
   expect(r.text).toContain('Não entendi')
+  expect(r.isTextDisplayOnly).toBe(true)
+})
+
+const guardado = (estado: Estado): Guardado => ({ estado, historico: ['10:00: leu 300 mil, gravou 4'], anterior: [] })
+
+test('recarga do mod: continua de onde estava, com o pedido e os pings', async () => {
+  const g = guardado(aplicar(parada(), lerPedido('8h'), T0).estado)
+  const r = retomar(g, true)
+  expect(r).toEqual(g)
+  expect(correr(r.estado, 12 * H).pings.length).toBe(8)
+  // Recarregou tarde demais: para, em vez de regravar a conversa.
+  const d = decidir(r.estado, T0 + 60 * MIN)
+  expect(d.acao).toBe('parar')
+})
+
+test('app reaberto: não pinga, e diz até quando o cache fica quente', async () => {
+  const e = retomar(guardado(aplicar(parada(), lerPedido('8h'), T0).estado), false)
+  expect(e.historico).toEqual([])
+  expect(e.estado.pedido).toBe(false)
+  expect(correr(e.estado, 12 * H).pings).toEqual([])
+  expect(situacao(e.estado, T0 + 20 * MIN)).toContain(`quente até as ${hora(T0 + H)}`)
+  expect(situacao(e.estado, T0 + 61 * MIN)).toContain('já esfriou')
+  const pedido = aplicar(e.estado, lerPedido('8h'), T0 + 20 * MIN)
+  expect(pedido.texto).toContain('O app reabriu')
+  expect(pedido.texto).toContain('repita o comando')
+  // Depois de uma resposta, volta ao normal.
+  const depois = aoTerminar(aoComecar(e.estado), T0 + 30 * MIN, 300_000)
+  expect(situacao(depois, T0 + 31 * MIN)).toContain('Mantendo quente')
+})
+
+test('nada guardado: começa do zero; guardado de mais de um dia é velho', async () => {
+  expect(retomar(undefined, true).estado).toEqual(novo())
+  expect(situacao(novo(), T0)).toContain('ou o mod recarregou')
+  expect(velho(guardado(parada()), T0 + 23 * H)).toBe(false)
+  expect(velho(guardado(parada()), T0 + 25 * H)).toBe(true)
+})
+
+// O motor: o armazenamento e o ambiente do processo.
+const motor = (on: any, loja: Map<string, unknown>, ambiente: Map<string, string>, agora = T0) => {
+  on('command.register', () => ({ value: { command: 'sleep' } }))
+  on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
+  on('session.id', () => ({ value: 'conv-1' }))
+  on('session.usage', () => ({ value: { context: { tokens: 300_000 } } }))
+  on('clock.now', () => ({ value: agora }))
+  on('clock.every', () => ({ value: undefined }))
+  on('store.get', (_: unknown, e: any) => ({ value: loja.get(e.key) }))
+  on('store.set', (_: unknown, e: any) => (loja.set(e.key, JSON.parse(JSON.stringify(e.value))), { value: undefined }))
+  on('store.keys', () => ({ value: [...loja.keys()] }))
+  on('store.delete', (_: unknown, e: any) => (loja.delete(e.key), { value: undefined }))
+  on('env.get', (_: unknown, e: any) => ({ value: ambiente.get(e.name) }))
+  on('env.set', (_: unknown, e: any) => (ambiente.set(e.name, e.value), { value: undefined }))
+}
+const sleep = async ($: any, args = ''): Promise<string> => ((await $.command.run({ command: 'sleep', args } as never)) as any).text
+
+test('o mod carrega, depois de uma recarga, com o que estava guardado', async ($, on) => {
+  const loja = new Map<string, unknown>([
+    ['conversa:conv-1', guardado(aplicar(parada(), lerPedido('8h'), T0).estado)],
+    ['conversa:antiga', guardado({ ...parada(), quente: T0 - 30 * H })],
+    ['conversa:recente', guardado(parada())],
+  ])
+  motor(on, loja, new Map([['KEEP_WARM_CONVERSA', 'conv-1']]), T0 + 10 * MIN)
+  await $.session.start({ cwd: 'X:/projeto' } as never)
+  const texto = await sleep($)
+  expect(texto).toContain('Mantendo quente')
+  expect(texto).toContain('pedido')
+  expect(texto).toContain('leu 300 mil')
+  expect([...loja.keys()].sort()).toEqual(['conversa:conv-1', 'conversa:recente'])
+})
+
+test('o mod carrega, com o app reaberto, e só diz até quando está quente', async ($, on) => {
+  const loja = new Map<string, unknown>([['conversa:conv-1', guardado(parada())]])
+  motor(on, loja, new Map(), T0 + 10 * MIN)
+  await $.session.start({ cwd: 'X:/projeto' } as never)
+  expect(await sleep($)).toContain(`quente até as ${hora(T0 + H)}`)
+})
+
+test('cada pedido é guardado', async ($, on) => {
+  const loja = new Map<string, unknown>()
+  motor(on, loja, new Map())
+  await $.session.start({ cwd: 'X:/projeto' } as never)
+  await sleep($, 'off')
+  expect((loja.get('conversa:conv-1') as Guardado).estado.parado).toBe('você pediu')
 })

@@ -30,16 +30,24 @@ Ele não diminui a quantidade de tokens: troca gravação cara por leitura barat
 - **Chave de API, créditos extras ou nuvem de terceiros:** o cache padrão é de 5 minutos. O primeiro ping chega frio e regrava tudo à toa, uma vez por pausa longa. Desligue o mod. Com chave de API, outra saída é pôr `promptCacheTtl` em `"1h"`.
 - **Conversa a que você não volta:** gasta até 3 pings à toa. Use `/sleep off`.
 
+## Recarga do mod e app reaberto
+Por conversa, ele guarda a hora da última resposta e da última leitura do cache, o tamanho, o pedido do `/sleep` e os pings da pausa.
+
+- **O mod recarregou** (atualizado, `/reload-plugins`): continua de onde estava, com o pedido. Se o cache esfriou nesse meio-tempo, para.
+- **O app reabriu:** não pinga até a próxima resposta, porque o ping repete o último pedido feito desde que o app abriu, e não há nenhum. O `/sleep` diz até que horas o cache fica quente, e o pedido antigo não volta.
+
+Ele separa um caso do outro por uma variável no ambiente do Claude Code (`KEEP_WARM_CONVERSA`), que sobrevive à recarga e some quando o app fecha.
+
 ## Quando ele para sozinho
 - Chegou no limite de tempo.
 - Um ping voltou frio (gravou mais do que leu) ou dois seguidos falharam.
 - Passou da hora de pingar (o PC dormiu, o app travou): pingar com o cache frio regravaria a conversa.
 
 ## Limites
-- Não funciona com o app fechado ou reiniciado, nem com o PC desligado ou dormindo. Reaberto, o relógio recomeça na próxima resposta.
+- Não funciona com o app fechado ou reiniciado, nem com o PC desligado ou dormindo.
 - Não funciona em sessão WSL do app nem, instalado na máquina local, em sessão por SSH. Em sessão na nuvem, não conte com ele.
-- Não lê arquivo, não grava arquivo e não envia nada além do ping, que vai pro mesmo modelo da conversa e não entra nela.
-- O que o `/sleep` responde entra na conversa (umas centenas de tokens por uso).
+- Não lê arquivo, não grava nada no seu projeto (o guardado fica no armazenamento de plugins do Claude Code, e o de conversa parada há mais de um dia é apagado) e não envia nada além do ping, que vai pro mesmo modelo da conversa e não entra nela.
+- O que o `/sleep` responde só aparece na tela; entra na conversa só o nome do comando. Claude Code antigo pode ignorar isso e mandar o texto.
 - A 1 hora conta do início do pedido, e o mod conta do fim da resposta: se a última chamada passar de 5 minutos, o ping pode chegar frio. É raro.
 
 ## Desligar

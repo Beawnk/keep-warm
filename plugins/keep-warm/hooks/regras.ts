@@ -35,6 +35,9 @@ export type Estado = {
   parado: string
   falhas: number
   repetirEm: number
+  // O app reabriu nesta conversa: a última leitura do cache antes disso. 0 se não
+  // reabriu, ou se já houve resposta depois.
+  reaberto: number
 }
 
 export const novo = (): Estado => ({
@@ -47,12 +50,30 @@ export const novo = (): Estado => ({
   parado: '',
   falhas: 0,
   repetirEm: 0,
+  reaberto: 0,
 })
+
+// O que fica guardado de uma conversa, pra depois de uma recarga do mod.
+export type Guardado = { estado: Estado; historico: string[]; anterior: string[] }
+
+// O que vale quando o mod carrega. `mesmoProcesso`: já houve resposta nesta
+// conversa desde que o app abriu, então foi só o mod que recarregou, e o ping
+// ainda tem o que repetir. Senão o app reabriu: não dá pra pingar antes da
+// próxima resposta, e só fica a hora em que o cache esfria.
+export function retomar(g: Guardado | undefined, mesmoProcesso: boolean): Guardado {
+  const limpo: Guardado = { estado: novo(), historico: [], anterior: [] }
+  if (g === undefined) return limpo
+  if (mesmoProcesso) return g
+  return { ...limpo, estado: { ...novo(), reaberto: g.estado.quente } }
+}
+
+// Conversa guardada há mais de um dia: o cache já esfriou faz tempo.
+export const velho = (g: Guardado, agora: number): boolean => agora - g.estado.quente > 24 * HORA
 
 // O usuário escreveu: o que valia pra pausa anterior acaba.
 export const aoEscrever = (e: Estado): Estado => ({ ...e, limiteMs: AUTO_MS, pedido: false, parado: '' })
 
-export const aoComecar = (e: Estado): Estado => ({ ...e, rodando: true, fim: 0 })
+export const aoComecar = (e: Estado): Estado => ({ ...e, rodando: true, fim: 0, reaberto: 0 })
 
 // `parado` fica: um /sleep off dado durante a resposta vale pra pausa que começa.
 export const aoTerminar = (e: Estado, agora: number, tokens: number): Estado => ({
@@ -136,7 +157,7 @@ export function aplicar(e: Estado, p: Pedido, agora: number): { estado: Estado; 
     }
   }
   if (e.fim === 0) {
-    return { estado: e, texto: 'Ainda não houve resposta nesta conversa desde que o app abriu. Mande uma mensagem e repita o comando depois da resposta.' }
+    return { estado: e, texto: `${semResposta(e, agora)} Mande uma mensagem e repita o comando depois da resposta.` }
   }
   if (agora - e.quente >= TARDE_MS) {
     return { estado: e, texto: 'O cache desta conversa já esfriou, e pingar agora regravaria tudo. Mande uma mensagem e repita o comando depois da resposta.' }
@@ -150,10 +171,20 @@ export function aplicar(e: Estado, p: Pedido, agora: number): { estado: Estado; 
   }
 }
 
+// Ainda não houve resposta que o mod tenha visto.
+function semResposta(e: Estado, agora: number): string {
+  if (e.reaberto === 0) return 'Ainda não houve resposta nesta conversa desde que o app abriu ou o mod recarregou.'
+  const esfria = e.reaberto + VIDA_MS
+  const inicio = 'O app reabriu, e só dá pra pingar depois de uma resposta.'
+  return agora < e.reaberto + TARDE_MS
+    ? `${inicio} O cache desta conversa fica quente até as ${hora(esfria)}: uma mensagem antes disso renova a 1 hora.`
+    : `${inicio} O cache desta conversa já esfriou.`
+}
+
 export function situacao(e: Estado, agora: number): string {
   if (e.parado !== '') return `Sem pings nesta pausa: ${e.parado}.`
   if (e.rodando) return 'Resposta em andamento: o relógio começa quando ela terminar.'
-  if (e.fim === 0) return 'Ainda não houve resposta nesta conversa desde que o app abriu.'
+  if (e.fim === 0) return semResposta(e, agora)
   if (!e.pedido && e.tokens < GRANDE) {
     return `Conversa pequena (${Math.round(e.tokens / 1000)} mil tokens): o automático só age a partir de ${GRANDE / 1000} mil. /sleep 2h liga mesmo assim.`
   }
